@@ -5,7 +5,8 @@ import pygame
 from life import draw, grid_plotting
 from life.core import grids, logic
 
-if __name__ == "__main__":
+
+def main():
     total_x = 800
     total_y = 400
     cv = draw.Canvas(total_x, total_y)
@@ -38,3 +39,7 @@ if __name__ == "__main__":
             if event.type == pygame.QUIT:
                 running = False
     pygame.quit()
+
+
+if __name__ == "__main__":
+    main()

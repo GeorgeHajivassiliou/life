@@ -6,6 +6,9 @@ dependencies = [
     "pygame>=2.6.1",
 ]
 
+[project.scripts]
+life = "life.main:main"
+
 [dependency-groups]
 dev = [
     "mypy>=2.4.1",
