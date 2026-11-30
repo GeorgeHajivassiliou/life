@@ -8,17 +8,17 @@ from life.core import game, grids
 
 def main():
 
-    dimensions = (40, 20)
-    plotter = pygame_plotter.build_plotter(dimensions=(40, 20), grid_spacing=20)
-    gd = grids.Grid(dimensions)
+    width = 40
+    height = 20
+    plotter = pygame_plotter.build_plotter(dimensions=(width, height), grid_spacing=20)
+    gd = grids.Grid((width + 2, height + 2))
 
     for c in [
-        (5, 5),
-        (6, 5),
-        (7, 5),
-        (10, 10),
-        (20, 7),
-        (20, 8),
+        (3, 2),
+        (4, 3),
+        (2, 4),
+        (3, 4),
+        (4, 4),
     ]:
         cell = grids.Cell(grids.Coordinates(*c), True)
         gd.set(cell)
@@ -27,7 +27,7 @@ def main():
     use_case = game.Game(gd)
     running = True
     while running:
-        time.sleep(0.1)
+        time.sleep(0.05)
         use_case.update()
         updated_grid = use_case.get_grid()
 
