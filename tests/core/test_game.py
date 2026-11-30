@@ -3,7 +3,7 @@ from collections.abc import Iterable
 
 import pytest
 
-from life.core import grids, logic
+from life.core import game, grids
 
 
 def _sparse_to_dense(matrix: list[list[bool]]):
@@ -132,9 +132,9 @@ class TestGame:
         return result
 
     def test_update(self, grid, expected):
-        game = logic.Game(grid)
-        game.update()
-        updated_grid = game.get_grid()
+        use_case = game.Game(grid)
+        use_case.update()
+        updated_grid = use_case.get_grid()
         observed = [cell.value for cell in updated_grid.values()]
         assert observed == expected
 
@@ -152,17 +152,17 @@ class TestGame:
         ]
 
         grid = _make_grid(_sparse_to_dense(state_A))
-        game = logic.Game(grid)
-        game.update()
+        use_case = game.Game(grid)
+        use_case.update()
 
-        updated_grid = game.get_grid()
+        updated_grid = use_case.get_grid()
         observed = [cell.value for cell in updated_grid.values()]
         expected = list(itertools.chain(*state_B))
         assert observed == expected
 
-        game.update()
+        use_case.update()
 
-        updated_grid = game.get_grid()
+        updated_grid = use_case.get_grid()
         observed = [cell.value for cell in updated_grid.values()]
         expected = list(itertools.chain(*state_A))
         assert observed == expected

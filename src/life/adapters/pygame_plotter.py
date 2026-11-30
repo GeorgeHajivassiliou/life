@@ -1,9 +1,11 @@
 import pygame
 
+from life.core import grids
+
 Colour = tuple[int, int, int]
 
 
-class Canvas:
+class _Canvas:
     __slots__ = ("_background", "_height", "_rect_colour", "_screen", "_width")
 
     def __init__(
@@ -41,6 +43,36 @@ class Canvas:
         pygame.display.flip()
 
 
+class Plotter:
+    def __init__(self, canvas: _Canvas, grid_spacing: int = 20):
+        self._grid_spacing = grid_spacing
+        self._canvas = canvas
+
+    def plot(self, grid: grids.Grid):
+        self._plot_all_cells(grid)
+        self._canvas.update()
+
+    def _plot_cell(self, cell: grids.Cell):
+        square_x = cell.coordinates.x * self._grid_spacing
+        square_y = cell.coordinates.y * self._grid_spacing
+        if cell.value:
+            self._canvas.add_square(square_x, square_y, self._grid_spacing)
+        else:
+            self._canvas.erase_square(square_x, square_y, self._grid_spacing)
+
+    def _plot_all_cells(self, grid):
+        for cell in grid.values():
+            self._plot_cell(cell)
+
+
+def build_plotter(dimensions: tuple[int, int], grid_spacing: int) -> Plotter:
+    width = dimensions[0] * grid_spacing
+    height = dimensions[1] * grid_spacing
+    cv = _Canvas(width, height)
+    cv.make()
+    return Plotter(cv, grid_spacing)
+
+
 if __name__ == "__main__":
 
     def _hang_until_quit_event():
@@ -57,7 +89,7 @@ if __name__ == "__main__":
 
     total_x = 800
     total_y = 400
-    cv = Canvas(total_x, total_y)
+    cv = _Canvas(total_x, total_y)
     cv.make()
     _draw_n_squares(n=15)
     cv.update()

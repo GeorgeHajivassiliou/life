@@ -2,16 +2,15 @@ import time
 
 import pygame
 
-from life import draw, grid_plotting
-from life.core import grids, logic
+from life.adapters import pygame_plotter
+from life.core import game, grids
 
 
 def main():
-    total_x = 800
-    total_y = 400
-    cv = draw.Canvas(total_x, total_y)
-    cv.make()
-    gd = grids.Grid((40, 20))
+
+    dimensions = (40, 20)
+    plotter = pygame_plotter.build_plotter(dimensions=(40, 20), grid_spacing=20)
+    gd = grids.Grid(dimensions)
 
     for c in [
         (5, 5),
@@ -23,15 +22,14 @@ def main():
     ]:
         cell = grids.Cell(grids.Coordinates(*c), True)
         gd.set(cell)
-    plotter = grid_plotting.Plotter(cv, 20)
     plotter.plot(gd)
     _ = pygame.event.get()
-    game = logic.Game(gd)
+    use_case = game.Game(gd)
     running = True
     while running:
         time.sleep(0.1)
-        game.update()
-        updated_grid = game.get_grid()
+        use_case.update()
+        updated_grid = use_case.get_grid()
 
         plotter.plot(updated_grid)
 
