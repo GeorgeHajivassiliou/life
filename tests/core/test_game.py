@@ -1,34 +1,25 @@
 import copy
-import itertools
-from collections.abc import Iterable
 
 import pytest
 
 from life.core import game
 
 
-def _sparse_to_dense(matrix: list[list[bool]]):
+def _matrix_to_game_state(matrix: list[list[bool]]) -> game.GameState:
+    positive_coordinates = set()
     for y in range(len(matrix)):
         for x in range(len(matrix[y])):
-            value = matrix[y][x]
-            if value:
-                yield (x, y)
-
-
-def _make_grid(alive_cells: Iterable[tuple]):
-    grid = game.Grid((3, 3))
-    for coordinates in alive_cells:
-        cell = game.Cell(game.Coordinates(*coordinates), True)
-        grid.set(cell)
-
-    return grid
+            if matrix[y][x]:
+                positive_coordinates.add(game.Coordinates(x, y))
+    dimensions = (len(matrix[0]), len(matrix))
+    return game.GameState(frozenset(positive_coordinates), dimensions)
 
 
 class TestGame:
     _TEST_CASES = (
         pytest.param(
             {
-                "alive_cells": [
+                "provided": [
                     [False, False, True],
                     [False, True, False],
                     [False, False, True],
@@ -43,7 +34,7 @@ class TestGame:
         ),
         pytest.param(
             {
-                "alive_cells": [
+                "provided": [
                     [False, False, True],
                     [False, False, True],
                     [False, False, True],
@@ -58,7 +49,7 @@ class TestGame:
         ),
         pytest.param(
             {
-                "alive_cells": [
+                "provided": [
                     [True, False, True],
                     [False, True, False],
                     [True, False, True],
@@ -73,7 +64,7 @@ class TestGame:
         ),
         pytest.param(
             {
-                "alive_cells": [
+                "provided": [
                     [False, False, False],
                     [False, False, False],
                     [False, False, False],
@@ -84,7 +75,7 @@ class TestGame:
         ),
         pytest.param(
             {
-                "alive_cells": [
+                "provided": [
                     [False, False, False],
                     [False, True, False],
                     [False, False, False],
@@ -95,7 +86,7 @@ class TestGame:
         ),
         pytest.param(
             {
-                "alive_cells": [
+                "provided": [
                     [False, True, False],
                     [False, True, False],
                     [False, True, False],
@@ -115,58 +106,28 @@ class TestGame:
         return request.param
 
     @pytest.fixture()
-    def alive_cells(self, test_case):
-        sparse = test_case["alive_cells"]
-        result = list(_sparse_to_dense(sparse))
-        print(list(result))
-        return result
+    def game_state(self, test_case):
+        return _matrix_to_game_state(test_case["provided"])
 
     @pytest.fixture
-    def grid(self, alive_cells):
-        result = _make_grid(alive_cells)
+    def use_case(self, game_state):
+        result = game.build_game(game_state.dimensions)
+        for coordinates in game_state.positive_coordinates:
+            result.handle(game.ToggleCell(coordinates))
         return result
 
     @pytest.fixture
     def expected(self, test_case):
-        matrix = test_case["expected"]
-        result = list(itertools.chain(*matrix))
-        return result
+        return _matrix_to_game_state(test_case["expected"])
 
-    def test_update(self, grid, expected):
-        use_case = game.Game(grid)
-        use_case.update()
-        updated_grid = use_case.get_grid()
-        observed = [cell.value for cell in updated_grid.values()]
-        assert observed == expected
+    def test_handle(self, use_case, expected):
+        use_case.handle(game.Tick())
+        assert use_case.get_state() == expected
 
-    def test_oscillate(self):
-        state_A = [
-            [False, True, False],
-            [False, True, False],
-            [False, True, False],
-        ]
-
-        state_B = [
-            [False, False, False],
-            [True, True, True],
-            [False, False, False],
-        ]
-
-        grid = _make_grid(_sparse_to_dense(state_A))
-        use_case = game.Game(grid)
-        use_case.update()
-
-        updated_grid = use_case.get_grid()
-        observed = [cell.value for cell in updated_grid.values()]
-        expected = list(itertools.chain(*state_B))
-        assert observed == expected
-
-        use_case.update()
-
-        updated_grid = use_case.get_grid()
-        observed = [cell.value for cell in updated_grid.values()]
-        expected = list(itertools.chain(*state_A))
-        assert observed == expected
+    def test_invalid_command(self):
+        use_case = game.build_game((2, 2))
+        with pytest.raises(TypeError, match="Invalid Command: None"):
+            use_case.handle(None)  # type: ignore[arg-type]
 
 
 class TestGrid:
@@ -191,3 +152,16 @@ class TestGrid:
         assert grid == copy.deepcopy(grid)
         assert grid != game.Grid((2, 2))
         assert grid != None
+
+    def test_toggle(self, grid):
+        expected = {
+            (0, 0): False,
+            (1, 0): False,
+            (0, 1): True,
+            (1, 1): False,
+        }
+        expected[(0, 0)] = True
+
+        grid.toggle(game.Coordinates(0, 0))
+        observed = {(c[0]): c[1].value for c in grid.items()}
+        assert observed == expected

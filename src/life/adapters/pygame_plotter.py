@@ -48,21 +48,22 @@ class Plotter:
         self._grid_spacing = grid_spacing
         self._canvas = canvas
 
-    def plot(self, grid: game.Grid):
-        self._plot_all_cells(grid)
+    def plot(self, grid: game.GameState):
+        width, height = grid.dimensions
+        for x in range(width):
+            for y in range(height):
+                coordinates = game.Coordinates(x, y)
+                alive = coordinates in grid.positive_coordinates
+                self._plot_cell(coordinates, alive)
         self._canvas.update()
 
-    def _plot_cell(self, cell: game.Cell):
-        square_x = cell.coordinates.x * self._grid_spacing
-        square_y = cell.coordinates.y * self._grid_spacing
-        if cell.value:
+    def _plot_cell(self, coordinates: game.Coordinates, alive: bool):
+        square_x = coordinates.x * self._grid_spacing
+        square_y = coordinates.y * self._grid_spacing
+        if alive:
             self._canvas.add_square(square_x, square_y, self._grid_spacing)
         else:
             self._canvas.erase_square(square_x, square_y, self._grid_spacing)
-
-    def _plot_all_cells(self, grid):
-        for cell in grid.values():
-            self._plot_cell(cell)
 
 
 def build_plotter(dimensions: tuple[int, int], grid_spacing: int) -> Plotter:
