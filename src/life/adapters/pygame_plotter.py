@@ -1,6 +1,6 @@
 import pygame
 
-from life.core import grids
+from life.core import game
 
 Colour = tuple[int, int, int]
 
@@ -48,11 +48,11 @@ class Plotter:
         self._grid_spacing = grid_spacing
         self._canvas = canvas
 
-    def plot(self, grid: grids.Grid):
+    def plot(self, grid: game.Grid):
         self._plot_all_cells(grid)
         self._canvas.update()
 
-    def _plot_cell(self, cell: grids.Cell):
+    def _plot_cell(self, cell: game.Cell):
         square_x = cell.coordinates.x * self._grid_spacing
         square_y = cell.coordinates.y * self._grid_spacing
         if cell.value:
