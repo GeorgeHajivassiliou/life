@@ -1,5 +1,6 @@
+import dataclasses
 from collections.abc import Iterable
-from typing import NamedTuple
+from typing import NamedTuple, Protocol
 
 
 class Coordinates(NamedTuple):
@@ -22,13 +23,17 @@ class Grid:
         self._dimensions = dimensions
         self.__store: dict[Coordinates, Cell] = {}
 
-    def get(self, cell_coordinates: Coordinates | tuple) -> Cell:
-        cell_coordinates = self._cast_coordinates(cell_coordinates)
+    def get(self, cell_coordinates: Coordinates) -> Cell:
         result = self.__store.get(cell_coordinates, Cell(cell_coordinates, False))
         return result
 
     def set(self, cell: Cell):
         self.__store[cell.coordinates] = cell
+
+    def toggle(self, coordinates: Coordinates):
+        cell = self.get(coordinates)
+        updated_cell = Cell(cell.coordinates, not cell.value)
+        self.set(updated_cell)
 
     def items(self) -> Iterable[tuple[Coordinates, Cell]]:
         for coordinates in self.keys():
@@ -47,12 +52,6 @@ class Grid:
     @property
     def dimensions(self):
         return self._dimensions
-
-    def _cast_coordinates(self, coordinates: Coordinates | tuple) -> Coordinates:
-        if not isinstance(coordinates, Coordinates):
-            coordinates = Coordinates(*coordinates)
-
-        return coordinates
 
     def __eq__(self, other):
         if not isinstance(other, Grid):
@@ -98,11 +97,52 @@ class _StateCalculator:
         return alive_neighbours == 3
 
 
-class Game:
+class Tick:
+    pass
+
+
+@dataclasses.dataclass
+class ToggleCell:
+    coordinates: Coordinates
+
+
+Command = Tick | ToggleCell
+
+PositiveCoordinates = frozenset[Coordinates]
+
+
+@dataclasses.dataclass(frozen=True)
+class GameState:
+    positive_coordinates: PositiveCoordinates
+    dimensions: tuple[int, int]
+
+
+def serialise(grid: Grid) -> GameState:
+    return GameState(
+        frozenset(c.coordinates for c in grid.values() if c.value), grid.dimensions
+    )
+
+
+class Game(Protocol):
+    def handle(self, command: Command) -> None: ...
+
+    def get_state(self) -> GameState: ...
+
+
+class _Game:
     def __init__(self, grid: Grid):
         self._grid = grid
 
-    def update(self):
+    def handle(self, command: Command):
+        if isinstance(command, Tick):
+            self._tick()
+        elif isinstance(command, ToggleCell):
+            self._grid.toggle(command.coordinates)
+        else:
+            msg = f"Invalid Command: {command!r}"
+            raise TypeError(msg)
+
+    def _tick(self):
         updated_cells = self._get_updated_cells()
         self._add_cells_to_grid(updated_cells)
 
@@ -133,5 +173,11 @@ class Game:
         result = sum(neighbour.value for neighbour in neighbours)
         return result
 
-    def get_grid(self) -> Grid:
-        return self._grid
+    def get_state(self) -> GameState:
+        return serialise(self._grid)
+
+
+def build_game(dimensions: tuple[int, int]) -> Game:
+    grid = Grid(dimensions)
+    result = _Game(grid)
+    return result

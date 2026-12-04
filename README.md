@@ -29,7 +29,7 @@ uv sync
 uv run life
 ```
 
-A pygame window will pop up and you should see a glider moving diagonally up the screen.
+A pygame window will pop up. It will simulate a user adding a glider pattern and clicking `start`, at which point you should see a glider moving diagonally up the screen.
 
 ## Development
 
